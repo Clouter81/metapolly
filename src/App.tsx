@@ -36,6 +36,10 @@ const theme = {
   },
 } as const;
 
+function useGrokTheme() {
+  return theme;
+}
+
 function Button({
   label,
   variant = "primary",
@@ -88,23 +92,94 @@ function Image({
   );
 }
 
-type AgeGroup = "18-24" | "25-34" | "35-49" | "50-64" | "65+";
+
+type AgeGroup =
+  | "0-9"
+  | "10-19"
+  | "20-29"
+  | "30-39"
+  | "40-49"
+  | "50-59"
+  | "60-69"
+  | "70-79"
+  | "80-89"
+  | "90+";
 type Gender = "Man" | "Vrouw" | "X";
 type CountryCode = "BE" | "NL";
 type PoliticalLeaning =
   | "Extreemlinks"
   | "Links"
-  | "Centrum-links"
   | "Centrum"
-  | "Centrum-rechts"
   | "Rechts"
   | "Extreemrechts";
+
+type AgeDecade =
+  | "0+"
+  | "10+"
+  | "20+"
+  | "30+"
+  | "40+"
+  | "50+"
+  | "60+"
+  | "70+"
+  | "80+"
+  | "90+";
+
+const AGE_DECADES: AgeDecade[] = [
+  "0+",
+  "10+",
+  "20+",
+  "30+",
+  "40+",
+  "50+",
+  "60+",
+  "70+",
+  "80+",
+  "90+",
+];
+
+type PoliticalChoice = PoliticalLeaning | "Geen";
+type OnboardingStep = "none" | "intro" | "asl";
+
+const POLITICS_ITEMS: Array<{
+  key: PoliticalLeaning;
+  emoji: string;
+  shortLabel: string;
+}> = [
+  { key: "Extreemlinks", emoji: "🚩", shortLabel: "Alles gratis" },
+  { key: "Links", emoji: "🤝", shortLabel: "Samen delen" },
+  { key: "Centrum", emoji: "🧇", shortLabel: "Half & half" },
+  { key: "Rechts", emoji: "💼", shortLabel: "Eigen boontjes" },
+  { key: "Extreemrechts", emoji: "🧱", shortLabel: "Deur op slot" },
+];
+
+const POLITICS_LABELS: Record<PoliticalLeaning, string> = {
+  Extreemlinks: "🚩 Alles gratis",
+  Links: "🤝 Samen delen",
+  Centrum: "🧇 Half & half",
+  Rechts: "💼 Eigen boontjes",
+  Extreemrechts: "🧱 Deur op slot",
+};
+
+const APOLITICAL_OPTIONS = [
+  "🙈 Liever niet",
+  "🍿 Ik kijk toe",
+  "🥱 Saai",
+  "🧘 Zen, geen mening",
+];
+
+function decadeToGroup(decade: AgeDecade | null): AgeGroup {
+  if (!decade) return "30-39";
+  if (decade === "90+") return "90+";
+  const start = parseInt(decade, 10);
+  return `${start}-${start + 9}` as AgeGroup;
+}
 
 type ReactionId = string;
 
 type PaperId = "vrtnws" | "standaard" | "hln" | "demorgen" | "nieuwsblad";
 type ChartBreakdown = "totaal" | "leeftijd" | "geslacht" | "locatie" | "politiek";
-type HeaderTab = "koppen" | "reactie" | "themas";
+type HeaderTab = "koppen" | "reactie" | "themas" | "mijn";
 type KoppenSubtab = "lokaal" | "buurlanden" | "betrokkenen";
 
 interface ReactionOption {
@@ -166,14 +241,23 @@ const PAPERS: Record<PaperId, PaperMeta> = {
   nieuwsblad: { id: "nieuwsblad", name: "Nieuwsblad", short: "NB", logo: import.meta.env.BASE_URL + "logos/logo-nieuwsblad.png" },
 };
 
-const AGE_GROUPS: AgeGroup[] = ["18-24", "25-34", "35-49", "50-64", "65+"];
+const AGE_GROUPS: AgeGroup[] = [
+  "0-9",
+  "10-19",
+  "20-29",
+  "30-39",
+  "40-49",
+  "50-59",
+  "60-69",
+  "70-79",
+  "80-89",
+  "90+",
+];
 const GENDERS: Gender[] = ["Man", "Vrouw", "X"];
 const POLITICAL_LEANINGS: PoliticalLeaning[] = [
   "Extreemlinks",
   "Links",
-  "Centrum-links",
   "Centrum",
-  "Centrum-rechts",
   "Rechts",
   "Extreemrechts",
 ];
@@ -220,11 +304,16 @@ const COUNTRY_REGIONS: Record<CountryCode, RegionSpec[]> = {
 };
 
 const AGE_SPECS: Record<AgeGroup, { weight: number; skew: number }> = {
-  "18-24": { weight: 0.18, skew: 3 },
-  "25-34": { weight: 0.25, skew: 0 },
-  "35-49": { weight: 0.28, skew: 1 },
-  "50-64": { weight: 0.19, skew: 2 },
-  "65+": { weight: 0.1, skew: 4 },
+  "0-9": { weight: 0.01, skew: 5 },
+  "10-19": { weight: 0.09, skew: 3 },
+  "20-29": { weight: 0.18, skew: 0 },
+  "30-39": { weight: 0.2, skew: 1 },
+  "40-49": { weight: 0.18, skew: 2 },
+  "50-59": { weight: 0.15, skew: 1 },
+  "60-69": { weight: 0.11, skew: 4 },
+  "70-79": { weight: 0.06, skew: 2 },
+  "80-89": { weight: 0.015, skew: 3 },
+  "90+": { weight: 0.005, skew: 5 },
 };
 
 const GENDER_SPECS: Record<Gender, { weight: number; skew: number }> = {
@@ -234,13 +323,11 @@ const GENDER_SPECS: Record<Gender, { weight: number; skew: number }> = {
 };
 
 const POLITICS_SPECS: Record<PoliticalLeaning, { weight: number; skew: number }> = {
-  Extreemlinks: { weight: 0.08, skew: 1 },
-  Links: { weight: 0.16, skew: 0 },
-  "Centrum-links": { weight: 0.18, skew: 3 },
-  Centrum: { weight: 0.21, skew: 2 },
-  "Centrum-rechts": { weight: 0.18, skew: 4 },
-  Rechts: { weight: 0.12, skew: 5 },
-  Extreemrechts: { weight: 0.07, skew: 6 },
+  Extreemlinks: { weight: 0.1, skew: 1 },
+  Links: { weight: 0.25, skew: 0 },
+  Centrum: { weight: 0.3, skew: 2 },
+  Rechts: { weight: 0.25, skew: 5 },
+  Extreemrechts: { weight: 0.1, skew: 6 },
 };
 
 function computeGroupCounts(
@@ -274,12 +361,19 @@ const RUBRIEKEN: RubriekItem[] = [
   { id: "politiek", label: "Politiek", storyId: "cyberaanval-mr" },
   { id: "veiligheid", label: "Veiligheid", storyId: "dreiging-defensiebedrijven" },
   { id: "koningshuis", label: "Koningshuis", storyId: "kersttoespraak-koning" },
-  { id: "economie", label: "Economie" },
-  { id: "sport", label: "Sport" },
-  { id: "buitenland", label: "Buitenland" },
-  { id: "klimaat", label: "Klimaat" },
-  { id: "tech", label: "Tech" },
+  { id: "economie", label: "Economie", storyId: "record-faillissementen" },
+  { id: "sport", label: "Sport", storyId: "van-aert-namen" },
+  { id: "buitenland", label: "Buitenland", storyId: "aanval-cuba" },
+  { id: "klimaat", label: "Klimaat", storyId: "warmste-jaar-belgie" },
+  { id: "tech", label: "Tech", storyId: "blackboard-cyberaanval" },
 ];
+
+function storyThemeId(story: NewsStory): string {
+  const hit = RUBRIEKEN.find(
+    (r) => r.storyId === story.id || r.label === story.theme
+  );
+  return hit ? hit.id : "";
+}
 
 function RubriekIcon({ id, color }: { id: string; color: string }) {
   const p = {
@@ -366,14 +460,12 @@ const STORIES: NewsStory[] = [
       "MR-voorzitter Georges-Louis Bouchez beweert de hackers te kunnen identificeren en verzekert dat ze zullen worden vervolgd: “Ik heb genoeg bewijs”",
     context: "25/12/2026",
     reactions: [
-      { id: "sceptisch", emoji: "🤔", label: "Sceptisch", votes: 296 },
-      { id: "bluf", emoji: "😤", label: "Bluf", votes: 248 },
-      { id: "verontwaardigd", emoji: "😡", label: "Verontwaardigd", votes: 214 },
-      { id: "benieuwd", emoji: "🍿", label: "Benieuwd", votes: 168 },
-      { id: "terecht", emoji: "⚖️", label: "Terecht", votes: 124 },
-      { id: "zorgwekkend", emoji: "🚨", label: "Zorgwekkend", votes: 98 },
-      { id: "grappig", emoji: "😂", label: "Grappig", votes: 64 },
-      { id: "clickbait", emoji: "🥱", label: "Clickbait", votes: 52 },
+      { id: "sherlock", emoji: "🕵️", label: "Sherlock Bouchez", votes: 296 },
+      { id: "goed-gereageerd", emoji: "👏", label: "Goed gereageerd", votes: 248 },
+      { id: "wachtwoord", emoji: "🔓", label: "Wachtwoord 1234", votes: 214 },
+      { id: "genant", emoji: "😬", label: "Wat gênant", votes: 168 },
+      { id: "bluf", emoji: "🎭", label: "Pure bluf", votes: 124 },
+      { id: "clickbait", emoji: "🎣", label: "Clickbait alert", votes: 98 },
     ],
     coverage: [
       {
@@ -436,14 +528,12 @@ const STORIES: NewsStory[] = [
       "Verhoogd dreigingsniveau defensiebedrijven blijft van kracht, Francken: \"Geweld zal nog toenemen\"",
     context: "25/12/2026",
     reactions: [
-      { id: "zorgwekkend", emoji: "😰", label: "Zorgwekkend", votes: 318 },
-      { id: "nodig", emoji: "🛡️", label: "Nodig", votes: 242 },
-      { id: "schokkend", emoji: "🤯", label: "Schokkend", votes: 176 },
-      { id: "sceptisch", emoji: "🤔", label: "Sceptisch", votes: 144 },
-      { id: "bangmakerij", emoji: "📣", label: "Bangmakerij", votes: 118 },
-      { id: "alert", emoji: "👏", label: "Alert", votes: 96 },
-      { id: "boos", emoji: "😡", label: "Boos", votes: 74 },
-      { id: "clickbait", emoji: "🥱", label: "Clickbait", votes: 48 },
+      { id: "goed-bewaakt", emoji: "🛡️", label: "Goed bewaakt", votes: 318 },
+      { id: "terecht-alert", emoji: "👀", label: "Terecht alert", votes: 242 },
+      { id: "beetje-eng", emoji: "😰", label: "Beetje eng", votes: 196 },
+      { id: "koude-oorlog", emoji: "🥶", label: "Koude oorlog", votes: 164 },
+      { id: "bangmakerij", emoji: "📣", label: "Bangmakerij", votes: 128 },
+      { id: "alweer-rusland", emoji: "🔁", label: "Alweer Rusland", votes: 96 },
     ],
     coverage: [
       {
@@ -529,14 +619,12 @@ const STORIES: NewsStory[] = [
       "Koning Filip is ongewoon scherp in kerstboodschap: “Dit collectieve falen had vermeden kunnen worden”",
     context: "24/12/2026",
     reactions: [
-      { id: "terecht", emoji: "👏", label: "Terecht", votes: 356 },
-      { id: "raak", emoji: "🎯", label: "Raak", votes: 264 },
-      { id: "gefrustreerd", emoji: "😡", label: "Gefrustreerd", votes: 188 },
-      { id: "scherp", emoji: "😳", label: "Scherp", votes: 154 },
-      { id: "holle-woorden", emoji: "🤷", label: "Holle woorden", votes: 132 },
-      { id: "sterk-signaal", emoji: "👑", label: "Sterk signaal", votes: 108 },
-      { id: "sceptisch", emoji: "🤔", label: "Sceptisch", votes: 82 },
-      { id: "overdreven", emoji: "🥱", label: "Overdreven", votes: 46 },
+      { id: "raak-gezegd", emoji: "🎯", label: "Raak gezegd", votes: 356 },
+      { id: "eindelijk-duidelijk", emoji: "👏", label: "Eindelijk duidelijk", votes: 264 },
+      { id: "holle-woorden", emoji: "🙄", label: "Holle woorden", votes: 188 },
+      { id: "te-laat", emoji: "⏰", label: "Te laat", votes: 154 },
+      { id: "media-smullen", emoji: "🗞️", label: "Media smullen", votes: 132 },
+      { id: "overgeanalyseerd", emoji: "🔍", label: "Overgeanalyseerd", votes: 88 },
     ],
     coverage: [
       {
@@ -612,9 +700,263 @@ const STORIES: NewsStory[] = [
       },
     ],
   },
+  {
+    id: "record-faillissementen",
+    theme: "Economie",
+    regions: ["Limburg", "Antwerpen", "Oost-Vlaanderen", "West-Vlaanderen", "Vlaams-Brabant"],
+    featuredPaperId: "vrtnws",
+    headline:
+      "“Faillissementsgolf groeit uit tot tsunami”: bijna 11.800 bedrijven gaan dit jaar failliet",
+    context: "26/12/2026",
+    reactions: [
+      { id: "steun-lokaal", emoji: "🤝", label: "Steun lokaal", votes: 312 },
+      { id: "nieuwe-kansen", emoji: "🌱", label: "Nieuwe kansen", votes: 236 },
+      { id: "zwaar-jaar", emoji: "😟", label: "Zwaar jaar", votes: 198 },
+      { id: "beleid-faalt", emoji: "😡", label: "Beleid faalt", votes: 152 },
+      { id: "voorspelbaar", emoji: "🔮", label: "Voorspelbaar", votes: 121 },
+      { id: "woordtsunami", emoji: "🌊", label: "Woordtsunami", votes: 72 },
+    ],
+    coverage: [
+      {
+        paperId: "vrtnws",
+        headline: "“Faillissementsgolf groeit uit tot tsunami”: bijna 11.800 bedrijven gaan dit jaar failliet",
+        angle: "Analyse van Unizo",
+        href: "https://www.vrt.be/vrtnws/nl/2026/12/24/unizo/",
+      },
+      {
+        paperId: "hln",
+        headline: "2026 wordt recordjaar voor aantal faillissementen, verwacht Unizo",
+        angle: "Recordjaar verwacht",
+        href: "https://www.hln.be/binnenland/2026-wordt-recordjaar-voor-aantal-faillissementen-verwacht-unizo~a3bee162/",
+      },
+      {
+        paperId: "demorgen",
+        headline: "Unizo verwacht recordaantal van 11.800 faillissementen voor 2026",
+        angle: "Cijfers van Unizo",
+        href: "https://www.demorgen.be/nieuws/unizo-verwacht-recordaantal-van-11-800-faillissementen-voor-2026~be15549e/",
+      },
+      {
+        paperId: "nieuwsblad",
+        headline: "Unizo verwacht recordaantal faillissementen in 2026",
+        angle: "Verwachting voor 2026",
+        href: "https://www.nieuwsblad.be/economie/unizo-verwacht-recordaantal-faillissementen-in-2026/166751859.html",
+      },
+    ],
+    neighbors: [],
+    involved: [],
+  },
+  {
+    id: "van-aert-namen",
+    theme: "Sport",
+    regions: ["Namen", "Antwerpen", "Limburg", "West-Vlaanderen"],
+    featuredPaperId: "standaard",
+    headline:
+      "Wout van Aert boekt in Namen zijn eerste crosszege in twee jaar: “Het publiek heeft me naar de finish gedragen”",
+    context: "27/12/2026",
+    reactions: [
+      { id: "kippenvel", emoji: "🥹", label: "Kippenvel", votes: 341 },
+      { id: "eindelijk-wout", emoji: "🎉", label: "Eindelijk Wout!", votes: 287 },
+      { id: "foei-boe", emoji: "🙉", label: "Foei, boe!", votes: 176 },
+      { id: "cross-saai", emoji: "😐", label: "Cross? Saai", votes: 98 },
+      { id: "woutmania", emoji: "🧈", label: "Woutmania", votes: 133 },
+      { id: "alweer-wout", emoji: "🔁", label: "Alweer Wout", votes: 61 },
+    ],
+    coverage: [
+      {
+        paperId: "standaard",
+        headline: "Wout van Aert boekt in Namen zijn eerste crosszege in twee jaar: “Het publiek heeft me naar de finish gedragen”",
+        angle: "Van Aert over het publiek",
+        href: "https://www.standaard.be/sport/wout-van-aert-boekt-in-namen-zijn-eerste-crosszege-in-twee-jaar-het-publiek-heeft-me-naar-de-finish-gedragen/166777111.html",
+      },
+      {
+        paperId: "nieuwsblad",
+        headline: "Publiek in Namen droeg Wout van Aert bijna tot de finish, maar dat had ook een keerzijde: “De eerste keer dat er zo hard boe naar mij werd geroepen”",
+        angle: "Applaus en boegeroep",
+        href: "https://www.nieuwsblad.be/sport/wielrennen/veldrijden/publiek-in-namen-droeg-wout-van-aert-bijna-tot-de-finish-maar-dat-had-ook-een-keerzijde-de-eerste-keer-dat-er-zo-hard-boe-naar-mij-werd-geroepen/166738983.html",
+      },
+      {
+        paperId: "hln",
+        headline: "Ervaring en verstand van ‘chouchou’ Wout van Aert bleken maatje groter dan durf en techniek: “Het deed letterlijk pijn aan mijn oren”",
+        angle: "Nabeschouwing",
+        href: "https://www.hln.be/veldrijden/ervaring-en-verstand-van-chouchou-wout-van-aert-bleken-maatje-groter-dan-durf-en-techniek-het-deed-letterlijk-pijn-aan-mijn-oren~acda0cec/",
+      },
+      {
+        paperId: "demorgen",
+        headline: "Ervaring en verstand van ‘chouchou’ Wout van Aert bleken maatje groter dan durf en techniek",
+        angle: "Analyse van de cross",
+        href: "https://www.demorgen.be/sport/ervaring-en-verstand-van-chouchou-wout-van-aert-bleken-maatje-groter-dan-durf-en-techniek~bcda0cec/",
+      },
+    ],
+    neighbors: [],
+    involved: [],
+  },
+  {
+    id: "aanval-cuba",
+    theme: "Buitenland",
+    regions: ["Brussel", "Antwerpen", "Limburg", "Luik", "Oost-Vlaanderen"],
+    featuredPaperId: "vrtnws",
+    headline:
+      "“Prikactie om regime weg te krijgen”: 5 vragen over “volledig illegale” Amerikaanse aanval op Cuba",
+    context: "28/12/2026",
+    reactions: [
+      { id: "viva-cuba", emoji: "🇨🇺", label: "Viva Cuba", votes: 183 },
+      { id: "regime-weg", emoji: "🤨", label: "Regime weg", votes: 112 },
+      { id: "geschokt", emoji: "😱", label: "Geschokt", votes: 334 },
+      { id: "volledig-illegaal", emoji: "⚖️", label: "Volledig illegaal", votes: 276 },
+      { id: "liveblogmoe", emoji: "🍿", label: "Liveblogmoe", votes: 97 },
+      { id: "ver-weg", emoji: "🌍", label: "Ver weg", votes: 68 },
+    ],
+    coverage: [
+      {
+        paperId: "vrtnws",
+        headline: "“Prikactie om regime weg te krijgen”: 5 vragen over “volledig illegale” Amerikaanse aanval op Cuba",
+        angle: "Vraag en antwoord",
+        href: "https://www.vrt.be/vrtnws/nl/2026/12/28/cuba-aanval-vs-vraag-en-antwoord/",
+      },
+      {
+        paperId: "standaard",
+        headline: "“Dit is Cuba en dit is ons volk”: Cubaanse president spreekt duizenden betogers toe aan Amerikaanse ambassade in Havana",
+        angle: "Protest in Havana",
+        href: "https://www.standaard.be/buitenland/dit-is-cuba-en-dit-is-ons-volk-cubaanse-president-spreekt-duizenden-betogers-toe-aan-amerikaanse-ambassade-in-havana/35131945.html",
+      },
+      {
+        paperId: "hln",
+        headline: "Democraten willen beperking bevoegdheid Trump na aanval op Cuba - Demonstraties in verschillende landen",
+        angle: "Reacties in de VS en elders",
+        href: "https://www.hln.be/buitenland/democraten-willen-beperking-bevoegdheid-trump-na-aanval-op-cuba-demonstraties-in-verschillende-landen~a79c6d94/",
+      },
+      {
+        paperId: "demorgen",
+        headline: "Live - Cuba zal niet ‘onder druk’ van VS in dialoog gaan • VN-Veiligheidsraad houdt dinsdag spoedzitting over Cuba",
+        angle: "Liveblog",
+        href: "https://www.demorgen.be/nieuws/live-cuba-zal-niet-onder-druk-van-vs-in-dialoog-gaan-vn-veiligheidsraad-houdt-dinsdag-spoedzitting-over-cuba~b4378a07/",
+      },
+      {
+        paperId: "nieuwsblad",
+        headline: "LIVE CUBA. Democraten willen Trumps militaire bevoegdheden beperken - VN-Veiligheidsraad dinsdag bijeen voor spoedzitting",
+        angle: "Liveblog",
+        href: "https://www.nieuwsblad.be/nieuws/live-cuba.-democraten-willen-trumps-militaire-bevoegdheden-beperken-vn-veiligheidsraad-dinsdag-bijeen-voor-spoedzitting/166787510.html",
+      },
+    ],
+    neighbors: [
+      {
+        country: "NL",
+        outlet: "NOS",
+        headline: "Trump: VS valt Cuba aan, militaire doelen in haven van Havana geraakt",
+        angle: "Nederlandse verslaggeving",
+        href: "https://nos.nl/artikel/2645580-trump-vs-valt-cuba-aan-militaire-doelen-in-haven-van-havana-geraakt",
+      },
+      {
+        country: "DE",
+        outlet: "tagesschau",
+        headline: "US-Militär hat Ziele in Kuba angegriffen - Militärische Anlagen getroffen",
+        angle: "Duitse verslaggeving",
+        href: "https://www.tagesschau.de/ausland/amerika/usa-kuba-angriff-100.html",
+      },
+      {
+        country: "FR",
+        outlet: "Le Monde",
+        headline: "Ce que l’on sait des frappes américaines à Cuba",
+        angle: "Franse verslaggeving",
+        href: "https://www.lemonde.fr/international/article/2026/12/28/ce-que-l-on-sait-des-frappes-americaines-a-cuba_6826068_3210.html",
+      },
+    ],
+    involved: [],
+  },
+  {
+    id: "warmste-jaar-belgie",
+    theme: "Klimaat",
+    regions: ["Limburg", "Antwerpen", "Oost-Vlaanderen", "West-Vlaanderen", "Vlaams-Brabant", "Brussel"],
+    featuredPaperId: "vrtnws",
+    headline:
+      "2026 warmste jaar ooit gemeten in België: “3 graden warmer dan de tijd van de grootouders van mijn grootouders”",
+    context: "18/12/2026",
+    reactions: [
+      { id: "lekker-toch", emoji: "😎", label: "Lekker toch?", votes: 189 },
+      { id: "belgische-wijn", emoji: "🍷", label: "Belgische wijn", votes: 118 },
+      { id: "te-heet", emoji: "🥵", label: "Te heet", votes: 327 },
+      { id: "arme-ijsbeer", emoji: "😢", label: "Arme ijsbeer", votes: 251 },
+      { id: "overgrootouders", emoji: "🧓", label: "Overgrootouders", votes: 86 },
+      { id: "elk-jaar", emoji: "📈", label: "Elk jaar", votes: 64 },
+    ],
+    coverage: [
+      {
+        paperId: "vrtnws",
+        headline: "2026 warmste jaar ooit gemeten in België: “3 graden warmer dan de tijd van de grootouders van mijn grootouders”",
+        angle: "Cijfers van het KMI",
+        href: "https://www.vrt.be/vrtnws/nl/2026/12/18/2026-wordt-warmste-jaar-ooit-gemeten-in-belgie/",
+      },
+      {
+        paperId: "hln",
+        headline: "HLN-weerman David Dehenauw: “2026 warmste jaar ooit gemeten in België”",
+        angle: "Weerman Dehenauw",
+        href: "https://www.hln.be/weernieuws/hln-weerman-david-dehenauw-2026-warmste-jaar-ooit-gemeten-in-belgie~ab2766d24/",
+      },
+      {
+        paperId: "nieuwsblad",
+        headline: "2026 wordt zeer waarschijnlijk het warmste jaar ooit in ons land",
+        angle: "Verwachting voor het jaar",
+        href: "https://www.nieuwsblad.be/natuur-en-wetenschap/2026-wordt-zeer-waarschijnlijk-het-warmste-jaar-ooit-in-ons-land/166454301.html",
+      },
+    ],
+    neighbors: [],
+    involved: [],
+  },
+  {
+    id: "blackboard-cyberaanval",
+    theme: "Tech",
+    regions: ["Limburg", "Antwerpen", "Vlaams-Brabant", "Brussel", "Oost-Vlaanderen"],
+    featuredPaperId: "standaard",
+    headline:
+      "Blackboard weer volledig online voor studenten van UAntwerpen en KU Leuven",
+    context: "28/12/2026",
+    reactions: [
+      { id: "oef-online", emoji: "😮‍💨", label: "Oef, online", votes: 298 },
+      { id: "examens-gered", emoji: "🎓", label: "Examens gered", votes: 207 },
+      { id: "weer-hackers", emoji: "😡", label: "Weer hackers", votes: 241 },
+      { id: "excuus-kwijt", emoji: "🐶", label: "Excuus kwijt", votes: 124 },
+      { id: "echt-veilig", emoji: "🤨", label: "Echt veilig?", votes: 91 },
+      { id: "liveblog-overkill", emoji: "📡", label: "Liveblog overkill", votes: 57 },
+    ],
+    coverage: [
+      {
+        paperId: "standaard",
+        headline: "Blackboard weer volledig online voor studenten van UAntwerpen en KU Leuven",
+        angle: "Platform weer online",
+        href: "https://www.standaard.be/binnenland/blackboard-weer-volledig-online-voor-studenten-van-uantwerpen-en-ku-leuven/166793389.html",
+      },
+      {
+        paperId: "hln",
+        headline: "Blackboard bij UAntwerpen opnieuw online: geen gegevens van studenten of docenten gestolen",
+        angle: "Geen gegevens gestolen",
+        href: "https://www.hln.be/binnenland/blackboard-bij-uantwerpen-opnieuw-online-geen-gegevens-van-studenten-of-docenten-gestolen~a2c440ea/",
+      },
+      {
+        paperId: "nieuwsblad",
+        headline: "LIVE CYBERAANVALLEN. Blackboard terug volledig online bij KU Leuven, UHasselt, PXL en UCLL: “Geen gebruikersdata gecompromitteerd”",
+        angle: "Liveblog",
+        href: "https://www.nieuwsblad.be/binnenland/live-cyberaanvallen.-blackboard-terug-volledig-online-bij-ku-leuven-uhasselt-pxl-en-ucll-geen-gebruikersdata-gecompromitteerd/166553645.html",
+      },
+      {
+        paperId: "demorgen",
+        headline: "Live - Digitaal leerplatform Blackboard weer volledig online bij KU Leuven, UHasselt, PXL en UCLL, nog onbeschikbaar bij UAntwerpen",
+        angle: "Liveblog",
+        href: "https://www.demorgen.be/nieuws/live-digitaal-leerplatform-blackboard-weer-volledig-online-bij-ku-leuven-uhasselt-pxl-en-ucll-nog-onbeschikbaar-bij-uantwerpen~be0a0519/",
+      },
+      {
+        paperId: "vrtnws",
+        headline: "Ook bij UAntwerpen is Blackboard weer actief: geen gegevens van studenten of docenten gestolen",
+        angle: "Liveblog",
+        href: "https://www.vrt.be/vrtnws/nl/liveblog/ook-bij-uantwerpen-is-blackboard-weer-actief-geen-gegevens-van-~1797748508936",
+      },
+    ],
+    neighbors: [],
+    involved: [],
+  },
 ];
 
 function CountryFlagIcon({ country, size = 34 }: { country: string; size?: number }) {
+  const theme = useGrokTheme();
   const renderSvg = () => {
     switch (country) {
       case "NL":
@@ -691,6 +1033,7 @@ function CountryFlagIcon({ country, size = 34 }: { country: string; size?: numbe
 }
 
 function PaperIcon({ paperId, size = 34 }: { paperId: PaperId; size?: number }) {
+  const theme = useGrokTheme();
   const meta = PAPERS[paperId];
   return (
     <div
@@ -730,6 +1073,7 @@ function ChoiceChip({
   onClick: () => void;
   compact?: boolean;
 }) {
+  const theme = useGrokTheme();
   return (
     <button
       type="button"
@@ -755,13 +1099,24 @@ function ChoiceChip({
 }
 
 export default function App() {
+  const theme = useGrokTheme();
+  const brandColor = theme.dataviz.categorical[0];
 
   const [country, setCountry] = useState<CountryCode>("BE");
-  const [age, setAge] = useState<AgeGroup>("25-34");
-  const [gender, setGender] = useState<Gender>("Man");
+  const [ageDecade, setAgeDecade] = useState<AgeDecade | null>(null);
+  const [gender, setGender] = useState<Gender | null>(null);
   const [region, setRegion] = useState<string>("Limburg");
-  const [politics, setPolitics] = useState<PoliticalLeaning | null>(null);
+  const [locationMenuOpen, setLocationMenuOpen] = useState<boolean>(false);
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const [themes, setThemes] = useState<string[]>(RUBRIEKEN.map((r) => r.id));
+  const [themeDraft, setThemeDraft] = useState<string[]>(RUBRIEKEN.map((r) => r.id));
+  const [shuffleSeed, setShuffleSeed] = useState<number>(0);
+  const [politics, setPolitics] = useState<PoliticalChoice | null>(null);
   const [aslDone, setAslDone] = useState<boolean>(false);
+  const [onboardingStep, setOnboardingStep] = useState<OnboardingStep>("none");
+
+  const age: AgeGroup = decadeToGroup(ageDecade);
+  const isOnboarding = onboardingStep !== "none";
 
   const [storyIndex, setStoryIndex] = useState<number>(0);
   const [feedDone, setFeedDone] = useState<boolean>(false);
@@ -770,6 +1125,7 @@ export default function App() {
   >({});
   const [changingVote, setChangingVote] = useState<boolean>(false);
   const [chartView, setChartView] = useState<ChartBreakdown>("totaal");
+  const [apoliticalChoice, setApoliticalChoice] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<HeaderTab>("reactie");
   const [koppenSubtab, setKoppenSubtab] = useState<KoppenSubtab>("lokaal");
 
@@ -787,16 +1143,30 @@ export default function App() {
   };
 
   const orderedStories = useMemo(() => {
-    const matching = STORIES.filter((s) => s.regions.includes(region));
-    const others = STORIES.filter((s) => !s.regions.includes(region));
-    return [...matching, ...others];
-  }, [region]);
+    const pool = STORIES.filter((s) => themes.includes(storyThemeId(s)));
+    const list = pool.length > 0 ? pool : STORIES;
+    if (shuffleSeed === 0) {
+      const matching = list.filter((s) => s.regions.includes(region));
+      const others = list.filter((s) => !s.regions.includes(region));
+      return [...matching, ...others];
+    }
+    let seed = shuffleSeed * 9301 + 49297;
+    const rand = () => {
+      seed = (seed * 9301 + 49297) % 233280;
+      return seed / 233280;
+    };
+    const arr = [...list];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }, [region, themes, shuffleSeed]);
 
   const currentStory = orderedStories[storyIndex % orderedStories.length];
   const storyReactions = currentStory.reactions;
   const featuredPaper = PAPERS[currentStory.featuredPaperId];
   const userVote = votesByStory[currentStory.id];
-  const selectedReaction = storyReactions.find((r) => r.id === userVote);
   const showResults = Boolean(userVote) && !changingVote;
 
   const liveTotals = useMemo(() => {
@@ -828,7 +1198,7 @@ export default function App() {
   }, [storyReactions, liveTotals, totalVoteCount]);
 
   const topThreeIds = useMemo(() => {
-    return sortedReactionBars.slice(0, 3).map((b) => b.id);
+    return sortedReactionBars.map((b) => b.id);
   }, [sortedReactionBars]);
 
   const breakdownLegend = useMemo(() => {
@@ -836,7 +1206,7 @@ export default function App() {
       const opt = storyReactions.find((r) => r.id === rid)!;
       return `${opt.emoji} ${opt.label}`;
     });
-    return [...topNames, "Overige"];
+    return topNames;
   }, [storyReactions, topThreeIds]);
 
   const buildBreakdownRows = (
@@ -858,7 +1228,7 @@ export default function App() {
             sum + (counts[r.id] || 0) + (isActive && userVote === r.id ? 1 : 0),
           0
         );
-      const values = [...topVals, otherVal];
+      const values = otherVal > 0 ? [...topVals, otherVal] : topVals;
       const total = values.reduce((a, b) => a + b, 0);
       return {
         key: k,
@@ -916,10 +1286,16 @@ export default function App() {
   const politicsRows = useMemo(
     () =>
       buildBreakdownRows(
-        POLITICAL_LEANINGS,
-        (p) => p,
+        [...POLITICAL_LEANINGS, "Geen"],
+        (p) =>
+          p === "Geen"
+            ? "🧘 Zen, geen mening"
+            : POLITICS_LABELS[p as PoliticalLeaning],
         (p) => {
-          const spec = POLITICS_SPECS[p as PoliticalLeaning];
+          const spec =
+            p === "Geen"
+              ? { weight: 0.15, skew: 3 }
+              : POLITICS_SPECS[p as PoliticalLeaning];
           return computeGroupCounts(storyReactions, spec.weight, spec.skew);
         },
         politics
@@ -934,9 +1310,10 @@ export default function App() {
     }));
     setChangingVote(false);
     setActiveTab("reactie");
+    setChartView("totaal");
   };
 
-  const handleNextStory = () => {
+  const advanceStory = () => {
     if (storyIndex + 1 >= orderedStories.length) {
       setFeedDone(true);
     } else {
@@ -946,7 +1323,90 @@ export default function App() {
     setChangingVote(false);
     setActiveTab("reactie");
     setKoppenSubtab("lokaal");
+    setChartView("totaal");
     setDragX(0);
+  };
+
+  const handleNextStory = () => {
+    if (!aslDone) {
+      setOnboardingStep("intro");
+      setDragX(0);
+      return;
+    }
+    advanceStory();
+  };
+
+  const nextButton = (
+    <button
+      type="button"
+      onClick={() => {
+        setMenuOpen(false);
+        handleNextStory();
+      }}
+      style={{
+        marginLeft: "auto",
+        background: theme.fill.primary,
+        color: theme.text.onPrimary,
+        border: "none",
+        borderRadius: theme.radius.full,
+        padding: "6px 12px",
+        fontSize: "12px",
+        fontWeight: theme.weight.medium,
+        fontFamily: theme.font.family,
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        gap: 4,
+        flexShrink: 0,
+        whiteSpace: "nowrap",
+      }}
+    >
+      <span>{storyIndex + 1 >= orderedStories.length ? "Afronden" : "Volgende"}</span>
+      <span aria-hidden="true">→</span>
+    </button>
+  );
+
+  const finishOnboardingIfComplete = (
+    nextAge: AgeDecade | null,
+    nextGender: Gender | null,
+    nextRegion: string,
+    nextPolitics: PoliticalChoice | null,
+    menuOpen: boolean
+  ) => {
+    if (menuOpen) return;
+    if (nextAge && nextGender && nextRegion && nextPolitics) {
+      const wasFirstTime = !aslDone;
+      setTimeout(() => {
+        setAslDone(true);
+        setOnboardingStep("none");
+        setLocationMenuOpen(false);
+        if (wasFirstTime) {
+          advanceStory();
+        }
+      }, 220);
+    }
+  };
+
+  const handleResetAll = () => {
+    setCountry("BE");
+    setAgeDecade(null);
+    setGender(null);
+    setRegion("Limburg");
+    setLocationMenuOpen(false);
+    setPolitics(null);
+    setAslDone(false);
+    setOnboardingStep("none");
+    setVotesByStory({});
+    setStoryIndex(0);
+    setFeedDone(false);
+    setChangingVote(false);
+    setChartView("totaal");
+    setActiveTab("reactie");
+    setKoppenSubtab("lokaal");
+    setDragX(0);
+    setThemes(RUBRIEKEN.map((r) => r.id));
+    setThemeDraft(RUBRIEKEN.map((r) => r.id));
+    setShuffleSeed(0);
   };
 
   const handleRestartFresh = () => {
@@ -956,20 +1416,21 @@ export default function App() {
     setChangingVote(false);
     setActiveTab("reactie");
     setKoppenSubtab("lokaal");
+    setChartView("totaal");
     setDragX(0);
   };
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (!aslDone) return;
+    if (isOnboarding || feedDone) return;
     const target = e.target as HTMLElement | null;
-    if (target && typeof target.closest === "function" && target.closest("button, a")) {
+    if (target && typeof target.closest === "function" && target.closest("button, a, input")) {
       return;
     }
     pointerStartRef.current = { x: e.clientX, y: e.clientY };
   };
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!aslDone || !pointerStartRef.current) return;
+    if (isOnboarding || feedDone || !pointerStartRef.current) return;
     const dx = e.clientX - pointerStartRef.current.x;
     const dy = e.clientY - pointerStartRef.current.y;
     if (dx < -10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
@@ -978,7 +1439,7 @@ export default function App() {
   };
 
   const handlePointerEnd = () => {
-    if (!aslDone || !pointerStartRef.current) return;
+    if (isOnboarding || feedDone || !pointerStartRef.current) return;
     if (dragX <= -55) {
       handleNextStory();
     } else {
@@ -987,9 +1448,23 @@ export default function App() {
     pointerStartRef.current = null;
   };
 
+  const screenKey = [onboardingStep, feedDone, activeTab, storyIndex, showResults, koppenSubtab].join("|");
+  const lastKeyRef = useRef(screenKey);
+  const lastStoryRef = useRef(storyIndex);
+  const motionRef = useRef<"fade" | "slide">("fade");
+  if (screenKey !== lastKeyRef.current) {
+    motionRef.current = storyIndex !== lastStoryRef.current ? "slide" : "fade";
+    lastKeyRef.current = screenKey;
+    lastStoryRef.current = storyIndex;
+  }
+  const screenAnim =
+    motionRef.current === "slide"
+      ? "mpSlideIn 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards"
+      : "mpFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards";
+
   return (
     <div
-      className="mp-page"
+      className="mp-root mp-page"
       style={{
         minHeight: "100vh",
         background: theme.bg.subtle,
@@ -1025,112 +1500,222 @@ export default function App() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "14px 16px",
+            padding: "12px 16px",
             borderBottom: `1px solid ${theme.border.subtle}`,
             gap: 8,
+            position: "relative",
           }}
         >
-          {aslDone && !feedDone && selectedReaction ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0, flex: "1 1 auto" }}>
-              <span style={{ fontSize: "18px", lineHeight: 1, flexShrink: 0 }}>
-                {selectedReaction.emoji}
-              </span>
-              <span
-                style={{
-                  fontSize: "14px",
-                  fontWeight: theme.weight.semibold,
-                  color: theme.text.primary,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  minWidth: 0,
-                }}
-              >
-                {selectedReaction.label}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("reactie");
-                  setChangingVote((prev) => !prev);
-                }}
-                style={{
-                  background: "transparent",
-                  border: `1px solid ${theme.border.default}`,
-                  borderRadius: theme.radius.full,
-                  padding: "3px 9px",
-                  fontSize: "12px",
-                  color: theme.text.secondary,
-                  fontFamily: theme.font.family,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {changingVote ? "Sluit" : "Wijzig"}
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: "1 1 auto" }}>
-              <span
-                style={{
-                  fontSize: "15px",
-                  fontWeight: theme.weight.semibold,
-                  letterSpacing: "-0.01em",
-                  color: theme.text.primary,
-                }}
-              >
-                metapolly
-              </span>
-              {aslDone && !feedDone && (
-                <span
-                  style={{
-                    fontSize: theme.font.caption.fontSize,
-                    color: theme.text.tertiary,
-                  }}
-                >
-                  {storyIndex + 1}/{orderedStories.length}
-                </span>
-              )}
-            </div>
-          )}
-
-          {aslDone && !feedDone && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: "1 1 auto" }}>
             <button
               type="button"
-              onClick={handleNextStory}
+              aria-label="Terug naar het begin"
+              onClick={() => {
+                setMenuOpen(false);
+                handleResetAll();
+              }}
               style={{
-                background: theme.fill.primary,
-                color: theme.text.onPrimary,
+                background: "transparent",
                 border: "none",
-                borderRadius: theme.radius.full,
-                padding: "7px 14px",
-                fontSize: "13px",
-                fontWeight: theme.weight.medium,
-                fontFamily: theme.font.family,
+                padding: 0,
                 cursor: "pointer",
+                fontFamily: theme.font.family,
+                fontSize: "16px",
+                fontWeight: theme.weight.semibold,
+                letterSpacing: "-0.015em",
+                color: brandColor,
+              }}
+            >
+              metapolly
+            </button>
+            {!isOnboarding && !feedDone && (
+              <span
+                style={{
+                  fontSize: theme.font.caption.fontSize,
+                  color: theme.text.tertiary,
+                }}
+              >
+                {storyIndex + 1}/{orderedStories.length}
+              </span>
+            )}
+          </div>
+
+          {!isOnboarding && (
+            <button
+              type="button"
+              aria-label="Mijn reacties"
+              onClick={() => {
+                setMenuOpen(false);
+                setChangingVote(false);
+                setFeedDone(false);
+                setActiveTab(activeTab === "mijn" ? "reactie" : "mijn");
+              }}
+              style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 4,
+                gap: 6,
+                height: 34,
+                padding: "0 10px",
+                borderRadius: 10,
+                border: `1px solid ${activeTab === "mijn" ? brandColor : theme.border.default}`,
+                background: activeTab === "mijn" ? brandColor : theme.bg.base,
+                color: activeTab === "mijn" ? "#fff" : theme.text.primary,
+                fontSize: "12px",
+                fontWeight: theme.weight.semibold,
+                fontFamily: theme.font.family,
+                cursor: "pointer",
                 flexShrink: 0,
                 whiteSpace: "nowrap",
               }}
             >
-              <span>
-                {storyIndex + 1 >= orderedStories.length ? "Afronden" : "Volgende"}
-              </span>
-              <span aria-hidden="true">→</span>
+              <span>Mijn reacties</span>
             </button>
+          )}
+
+          {onboardingStep === "asl" && aslDone ? (
+            <button
+              type="button"
+              aria-label="Sluiten"
+              onClick={() => {
+                setLocationMenuOpen(false);
+                setOnboardingStep("none");
+              }}
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: theme.radius.full,
+                border: `1px solid ${theme.border.default}`,
+                background: theme.bg.base,
+                color: theme.text.primary,
+                fontSize: "16px",
+                cursor: "pointer",
+                fontFamily: theme.font.family,
+                flexShrink: 0,
+              }}
+            >
+              ✕
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-label="Menu"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 10,
+                border: `1px solid ${menuOpen ? brandColor : theme.border.default}`,
+                background: menuOpen ? brandColor : theme.bg.base,
+                color: menuOpen ? "#fff" : theme.text.primary,
+                fontSize: "18px",
+                lineHeight: 1,
+                cursor: "pointer",
+                fontFamily: theme.font.family,
+                flexShrink: 0,
+              }}
+            >
+              ☰
+            </button>
+          )}
+
+          {menuOpen && (
+            <div
+              style={{
+                position: "absolute",
+                top: 56,
+                right: 12,
+                zIndex: 20,
+                minWidth: 220,
+                background: theme.bg.base,
+                border: `1px solid ${theme.border.default}`,
+                borderRadius: 14,
+                boxShadow: "0 8px 24px rgba(0,0,0,0.14)",
+                padding: 6,
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              {(
+                [
+                  {
+                    key: "aslp",
+                    icon: "🎂",
+                    label: "Mijn ASL+P",
+                    sub: aslDone
+                      ? `${ageDecade} · ${gender} · ${region}`
+                      : "Nog niet ingevuld",
+                    action: () => {
+                      setLocationMenuOpen(false);
+                      setOnboardingStep("asl");
+                    },
+                  },
+                  {
+                    key: "themas",
+                    icon: "🗂️",
+                    label: "Thema's",
+                    sub: currentStory.theme,
+                    action: () => {
+                      setChangingVote(false);
+                      setFeedDone(false);
+                      setOnboardingStep("none");
+                      setActiveTab("themas");
+                    },
+                  },
+                  {
+                    key: "reset",
+                    icon: "↺",
+                    label: "Opnieuw beginnen",
+                    sub: "Alles wissen",
+                    action: handleResetAll,
+                  },
+                ] as Array<{ key: string; icon: string; label: string; sub: string; action: () => void }>
+              ).map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    item.action();
+                  }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "10px 10px",
+                    borderRadius: 10,
+                    border: "none",
+                    background: "transparent",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    fontFamily: theme.font.family,
+                    color: theme.text.primary,
+                  }}
+                >
+                  <span style={{ fontSize: "16px", width: 22, textAlign: "center", color: brandColor }}>
+                    {item.icon}
+                  </span>
+                  <span style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
+                    <span style={{ fontSize: "14px", fontWeight: theme.weight.semibold }}>
+                      {item.label}
+                    </span>
+                    <span style={{ fontSize: "11px", color: theme.text.tertiary }}>
+                      {item.sub}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
 
         {/* Header Tabs (after vote) or compact Meta Bar (before vote) */}
-        {aslDone && !feedDone && (
+        {!isOnboarding && !feedDone && (
           userVote ? (
             <div
               style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(3, 1fr)",
+                display: "flex",
+                alignItems: "center",
+                paddingRight: 12,
                 borderBottom: `1px solid ${theme.border.subtle}`,
                 background: theme.bg.base,
               }}
@@ -1139,7 +1724,6 @@ export default function App() {
                 [
                   { id: "reactie", label: "Reactie" },
                   { id: "koppen", label: "Koppen" },
-                  { id: "themas", label: "Thema's" },
                 ] as Array<{ id: HeaderTab; label: string }>
               ).map((tab) => {
                 const isActive = activeTab === tab.id;
@@ -1152,6 +1736,7 @@ export default function App() {
                       if (tab.id !== "reactie") setChangingVote(false);
                     }}
                     style={{
+                      flex: "1 1 0",
                       background: "transparent",
                       border: "none",
                       borderBottom: isActive
@@ -1173,6 +1758,7 @@ export default function App() {
                   </button>
                 );
               })}
+              {nextButton}
             </div>
           ) : (
             <div
@@ -1180,7 +1766,7 @@ export default function App() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                padding: "11px 16px",
+                padding: "8px 12px",
                 borderBottom: `1px solid ${theme.border.subtle}`,
                 background: theme.bg.subtle,
                 fontSize: "12px",
@@ -1191,21 +1777,54 @@ export default function App() {
               <span style={{ fontWeight: theme.weight.medium, color: theme.text.primary }}>
                 {totalVoteCount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} reacties
               </span>
-              <span style={{ color: theme.text.tertiary }}>·</span>
               <span>
                 {currentStory.coverage.length +
                   currentStory.neighbors.length +
                   currentStory.involved.length}{" "}
                 bronnen
               </span>
-              <span style={{ color: theme.text.tertiary }}>·</span>
-              <span>{currentStory.theme}</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveTab(activeTab === "themas" ? "reactie" : "themas")
+                }
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 4,
+                  padding: "5px 10px",
+                  borderRadius: theme.radius.full,
+                  border: `1px solid ${brandColor}`,
+                  background: activeTab === "themas" ? brandColor : theme.bg.base,
+                  color: activeTab === "themas" ? "#fff" : brandColor,
+                  fontSize: "12px",
+                  fontWeight: theme.weight.semibold,
+                  fontFamily: theme.font.family,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {currentStory.theme}
+                <span style={{ fontSize: "10px" }}>
+                  {activeTab === "themas" ? "▲" : "▼"}
+                </span>
+              </button>
             </div>
           )
         )}
 
+        <style>{`
+          @keyframes mpFadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+          @keyframes mpSlideIn { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+          .mp-root button { transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, opacity 200ms ease, transform 120ms ease; -webkit-tap-highlight-color: transparent; }
+          .mp-root button:active { transform: scale(0.97); }
+          @media (prefers-reduced-motion: reduce) {
+            .mp-root *, .mp-root *::before, .mp-root *::after { animation: none !important; transition: none !important; }
+          }
+        `}</style>
         {/* Main Mobile Flow Body */}
         <div
+          key={screenKey}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
@@ -1219,108 +1838,286 @@ export default function App() {
             touchAction: "pan-y",
             transform: dragX !== 0 ? `translateX(${dragX}px)` : undefined,
             transition: dragX === 0 ? "transform 160ms ease" : undefined,
+            animation: screenAnim,
           }}
         >
-          {/* STEP 1: ASL + Optional Politics (only first time, all pill buttons) */}
-          {!aslDone && (
+          {/* INTERSTITIAL: shown on 1st click of Volgende */}
+          {onboardingStep === "intro" && (
             <div
               style={{
                 flex: 1,
                 display: "flex",
                 flexDirection: "column",
-                justifyContent: "space-between",
-                gap: 18,
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 28,
+                padding: "24px 12px",
+                textAlign: "center",
               }}
             >
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div
-                    style={{
-                      fontSize: theme.font.heading2.fontSize,
-                      lineHeight: theme.font.heading2.lineHeight,
-                      fontWeight: theme.weight.semibold,
-                      color: theme.text.primary,
-                    }}
-                  >
-                    Even kort, zonder login
-                  </div>
-                  <div
-                    style={{
-                      fontSize: theme.font.subtext.fontSize,
-                      lineHeight: theme.font.subtext.lineHeight,
-                      color: theme.text.secondary,
-                    }}
-                  >
-                    Tik je profiel aan — daarna krijg je meteen het nieuws.
-                  </div>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                  fontSize: "26px",
+                  lineHeight: "1.25",
+                  fontWeight: theme.weight.semibold,
+                  letterSpacing: "-0.02em",
+                  color: theme.text.primary,
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: "15px",
+                    lineHeight: "1.35",
+                    fontWeight: theme.weight.medium,
+                    letterSpacing: "0",
+                    color: theme.text.secondary,
+                    marginBottom: 14,
+                  }}
+                >
+                  <span style={{ color: brandColor, fontWeight: theme.weight.semibold }}>
+                    metapolly
+                  </span>
+                  <br />
+                  the news, as we feel it
                 </div>
+                <div>no login</div>
+                <div>no cookies</div>
+                <div>no ads</div>
+                <div style={{ color: brandColor }}>only asl+p</div>
+              </div>
 
-                {/* Leeftijd */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                  <div
-                    style={{
-                      fontSize: theme.font.label.fontSize,
-                      fontWeight: theme.weight.medium,
-                      color: theme.text.secondary,
-                    }}
-                  >
-                    Leeftijd
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {AGE_GROUPS.map((ag) => (
-                      <ChoiceChip
-                        key={ag}
-                        label={ag}
-                        selected={age === ag}
-                        onClick={() => setAge(ag)}
-                      />
-                    ))}
-                  </div>
+              <div style={{ width: "100%", maxWidth: 220 }}>
+                <Button
+                  label="I got it"
+                  variant="primary"
+                  onClick={() => setOnboardingStep("asl")}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* COMPACT OPTIONS SCREEN: bigger ASL+P titles in brandColor, lighter lower candles, L->R politics spectrum */}
+          {onboardingStep === "asl" && (
+            <div
+              style={{
+                flex: 1,
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "center",
+                gap: 24,
+              }}
+            >
+              {/* A — Age (per 10 jaar, lagere in lichtere kleur) */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+                <div
+                  style={{
+                    fontSize: "15px",
+                    fontWeight: theme.weight.semibold,
+                    color: theme.text.primary,
+                    letterSpacing: "-0.01em",
+                  }}
+                >
+                  <span style={{ color: brandColor }}>A</span> · Hoeveel kaarsjes?
                 </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(5, 1fr)",
+                    gap: 6,
+                  }}
+                >
+                  {AGE_DECADES.map((dec, idx) => {
+                    const selectedIdx = ageDecade
+                      ? AGE_DECADES.indexOf(ageDecade)
+                      : -1;
+                    const isExact = idx === selectedIdx;
+                    const isLower = selectedIdx >= 0 && idx < selectedIdx;
+                    return (
+                      <button
+                        key={dec}
+                        type="button"
+                        onClick={() => {
+                          setAgeDecade(dec);
+                          finishOnboardingIfComplete(
+                            dec,
+                            gender,
+                            region,
+                            politics,
+                            locationMenuOpen
+                          );
+                        }}
+                        style={{
+                          padding: "8px 4px",
+                          borderRadius: 12,
+                          border: `1px solid ${
+                            isExact
+                              ? brandColor
+                              : isLower
+                              ? theme.fill.accentSubtle
+                              : theme.border.default
+                          }`,
+                          background: isExact
+                            ? brandColor
+                            : isLower
+                            ? theme.fill.accentSubtle
+                            : theme.bg.base,
+                          color: isExact
+                            ? "#FFFFFF"
+                            : isLower
+                            ? brandColor
+                            : theme.text.primary,
+                          fontSize: "12px",
+                          fontWeight: isExact
+                            ? theme.weight.semibold
+                            : theme.weight.medium,
+                          fontFamily: theme.font.family,
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {dec}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                {/* Geslacht */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                  <div
-                    style={{
-                      fontSize: theme.font.label.fontSize,
-                      fontWeight: theme.weight.medium,
-                      color: theme.text.secondary,
-                    }}
-                  >
-                    Geslacht
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {GENDERS.map((g) => (
-                      <ChoiceChip
+              {/* S — Sex */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+                <div
+                  style={{
+                    fontSize: "15px",
+                    fontWeight: theme.weight.semibold,
+                    color: theme.text.primary,
+                    letterSpacing: "-0.01em",
+                  }}
+                >
+                  <span style={{ color: brandColor }}>S</span> · Jij bent...
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(3, 1fr)",
+                    gap: 8,
+                  }}
+                >
+                  {GENDERS.map((g) => {
+                    const selected = gender === g;
+                    return (
+                      <button
                         key={g}
-                        label={g}
-                        selected={gender === g}
-                        onClick={() => setGender(g)}
-                      />
-                    ))}
+                        type="button"
+                        onClick={() => {
+                          setGender(g);
+                          finishOnboardingIfComplete(
+                            ageDecade,
+                            g,
+                            region,
+                            politics,
+                            locationMenuOpen
+                          );
+                        }}
+                        style={{
+                          padding: "9px 8px",
+                          borderRadius: theme.radius.full,
+                          border: `1px solid ${
+                            selected ? brandColor : theme.border.default
+                          }`,
+                          background: selected ? brandColor : theme.bg.base,
+                          color: selected ? "#FFFFFF" : theme.text.primary,
+                          fontSize: "13px",
+                          fontWeight: selected
+                            ? theme.weight.semibold
+                            : theme.weight.medium,
+                          fontFamily: theme.font.family,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {g}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* L — Location */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+                <div
+                  style={{
+                    fontSize: "15px",
+                    fontWeight: theme.weight.semibold,
+                    color: theme.text.primary,
+                    letterSpacing: "-0.01em",
+                  }}
+                >
+                  <span style={{ color: brandColor }}>L</span> · Waar zit je?
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "8px 14px",
+                      borderRadius: theme.radius.full,
+                      background: brandColor,
+                      color: "#FFFFFF",
+                      fontSize: "13px",
+                      fontWeight: theme.weight.semibold,
+                    }}
+                  >
+                    <span aria-hidden="true">📍</span>
+                    <span>{region}</span>
                   </div>
+                  <button
+                    type="button"
+                    aria-label="Andere locatie kiezen"
+                    onClick={() => setLocationMenuOpen((prev) => !prev)}
+                    style={{
+                      padding: "8px 13px",
+                      borderRadius: theme.radius.full,
+                      border: `1px solid ${
+                        locationMenuOpen
+                          ? theme.border.strong
+                          : theme.border.default
+                      }`,
+                      background: locationMenuOpen
+                        ? theme.bg.subtle
+                        : theme.bg.base,
+                      color: theme.text.primary,
+                      fontSize: "13px",
+                      fontWeight: theme.weight.semibold,
+                      fontFamily: theme.font.family,
+                      cursor: "pointer",
+                      letterSpacing: "0.08em",
+                    }}
+                  >
+                    ...
+                  </button>
                 </div>
 
-                {/* Locatie met landkeuze */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                {locationMenuOpen && (
                   <div
                     style={{
                       display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
+                      flexDirection: "column",
                       gap: 8,
+                      padding: "10px",
+                      borderRadius: 14,
+                      border: `1px solid ${theme.border.default}`,
+                      background: theme.bg.subtle,
                     }}
                   >
-                    <span
-                      style={{
-                        fontSize: theme.font.label.fontSize,
-                        fontWeight: theme.weight.medium,
-                        color: theme.text.secondary,
-                      }}
-                    >
-                      Locatie
-                    </span>
-                    <div style={{ display: "flex", gap: 4 }}>
+                    <div style={{ display: "flex", gap: 6 }}>
                       {COUNTRIES.map((c) => {
                         const isSelected = country === c.code;
                         return (
@@ -1329,7 +2126,7 @@ export default function App() {
                             type="button"
                             onClick={() => handleCountryChange(c.code)}
                             style={{
-                              padding: "3px 9px",
+                              padding: "4px 10px",
                               borderRadius: theme.radius.full,
                               border: `1px solid ${
                                 isSelected
@@ -1337,7 +2134,7 @@ export default function App() {
                                   : theme.border.subtle
                               }`,
                               background: isSelected
-                                ? theme.bg.subtle
+                                ? theme.bg.base
                                 : "transparent",
                               color: isSelected
                                 ? theme.text.primary
@@ -1355,88 +2152,169 @@ export default function App() {
                         );
                       })}
                     </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                      {countryRegions.map((rg) => (
+                        <ChoiceChip
+                          key={rg.name}
+                          label={rg.name}
+                          selected={region === rg.name}
+                          compact
+                          onClick={() => {
+                            setRegion(rg.name);
+                            setLocationMenuOpen(false);
+                            finishOnboardingIfComplete(
+                              ageDecade,
+                              gender,
+                              rg.name,
+                              politics,
+                              false
+                            );
+                          }}
+                        />
+                      ))}
+                    </div>
                   </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {countryRegions.map((rg) => (
-                      <ChoiceChip
-                        key={rg.name}
-                        label={rg.name}
-                        selected={region === rg.name}
-                        compact
-                        onClick={() => {
-                          setRegion(rg.name);
-                          setStoryIndex(0);
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* Politieke voorkeur (optioneel) */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: theme.font.label.fontSize,
-                        fontWeight: theme.weight.medium,
-                        color: theme.text.secondary,
-                      }}
-                    >
-                      Politieke voorkeur
-                    </span>
-                    <span
-                      style={{
-                        fontSize: "11px",
-                        color: theme.text.tertiary,
-                      }}
-                    >
-                      optioneel
-                    </span>
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {POLITICAL_LEANINGS.map((p) => (
-                      <ChoiceChip
-                        key={p}
-                        label={p}
-                        selected={politics === p}
-                        compact
-                        onClick={() =>
-                          setPolitics((prev) => (prev === p ? null : p))
-                        }
-                      />
-                    ))}
-                  </div>
-                </div>
+                )}
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <Button
-                  label="Start met stemmen"
-                  variant="primary"
-                  icon="play"
-                  onClick={() => setAslDone(true)}
-                />
+              {/* P — Politics: 5-column left-to-right spectrum + separate Saai! pill */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
                 <div
                   style={{
-                    fontSize: theme.font.caption.fontSize,
-                    color: theme.text.tertiary,
-                    textAlign: "center",
+                    fontSize: "15px",
+                    fontWeight: theme.weight.semibold,
+                    color: theme.text.primary,
+                    letterSpacing: "-0.01em",
                   }}
                 >
-                  Anonieme sessie · Prototype met voorbeelddata
+                  <span style={{ color: brandColor }}>P</span> · En politiek?
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(5, 1fr)",
+                    gap: 5,
+                  }}
+                >
+                  {POLITICS_ITEMS.map((item) => {
+                    const selected = politics === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => {
+                          setPolitics(item.key);
+                          finishOnboardingIfComplete(
+                            ageDecade,
+                            gender,
+                            region,
+                            item.key,
+                            locationMenuOpen
+                          );
+                        }}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          justifyContent: "flex-start",
+                          gap: 4,
+                          padding: "8px 3px",
+                          borderRadius: 12,
+                          border: `1px solid ${
+                            selected ? brandColor : theme.border.default
+                          }`,
+                          background: selected ? brandColor : theme.bg.base,
+                          color: selected ? "#FFFFFF" : theme.text.primary,
+                          fontFamily: theme.font.family,
+                          cursor: "pointer",
+                          textAlign: "center",
+                        }}
+                      >
+                        <span style={{ fontSize: "18px", lineHeight: 1 }}>
+                          {item.emoji}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            lineHeight: "1.15",
+                            fontWeight: selected
+                              ? theme.weight.semibold
+                              : theme.weight.medium,
+                          }}
+                        >
+                          {item.shortLabel}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    fontSize: "10px",
+                    color: theme.text.tertiary,
+                    padding: "0 2px",
+                    marginTop: -4,
+                  }}
+                >
+                  <span>← links</span>
+                  <span>rechts →</span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "center",
+                    gap: 6,
+                  }}
+                >
+                  {APOLITICAL_OPTIONS.map((apoLabel, apoIdx) => {
+                  const apoSelected =
+                    politics === "Geen" && apoliticalChoice === apoIdx;
+                  return (
+                  <button
+                    key={apoLabel}
+                    type="button"
+                    onClick={() => {
+                      setApoliticalChoice(apoIdx);
+                      setPolitics("Geen");
+                      finishOnboardingIfComplete(
+                        ageDecade,
+                        gender,
+                        region,
+                        "Geen",
+                        locationMenuOpen
+                      );
+                    }}
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: theme.radius.full,
+                      border: `1px solid ${
+                        apoSelected ? brandColor : theme.border.default
+                      }`,
+                      background: apoSelected ? brandColor : theme.bg.base,
+                      color: apoSelected ? "#FFFFFF" : theme.text.secondary,
+                      fontSize: "12px",
+                      fontWeight: apoSelected
+                        ? theme.weight.semibold
+                        : theme.weight.medium,
+                      fontFamily: theme.font.family,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {apoLabel}
+                  </button>
+                  );
+                  })}
                 </div>
               </div>
             </div>
           )}
 
           {/* END OF FEED SCREEN (after last story) */}
-          {aslDone && feedDone && (
+          {!isOnboarding && feedDone && (
             <div
               style={{
                 flex: 1,
@@ -1577,14 +2455,14 @@ export default function App() {
           )}
 
           {/* STEP 2: NEWS HEADLINE + POLL (before voting or while editing vote) */}
-          {aslDone && !feedDone && activeTab === "reactie" && !showResults && (
+          {!isOnboarding && !feedDone && activeTab === "reactie" && !showResults && (
             <div
               style={{
                 flex: 1,
                 display: "flex",
                 flexDirection: "column",
-                justifyContent: "space-between",
-                gap: 20,
+                justifyContent: "flex-start",
+                gap: 16,
               }}
             >
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -1619,21 +2497,55 @@ export default function App() {
                   </span>
                 </div>
 
-                <div
+                <a
+                  href={
+                    (currentStory.coverage.find((c) => c.paperId === currentStory.featuredPaperId) ??
+                      currentStory.coverage[0])?.href
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Lees het artikel in een nieuw tabblad"
                   style={{
-                    fontSize: "20px",
-                    lineHeight: "1.32",
-                    fontWeight: theme.weight.semibold,
-                    letterSpacing: "-0.015em",
-                    color: theme.text.primary,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 10,
+                    textDecoration: "none",
                     padding: "16px",
                     background: theme.bg.subtle,
                     border: `1px solid ${theme.border.default}`,
                     borderRadius: 16,
+                    cursor: "pointer",
                   }}
                 >
-                  {currentStory.headline}
-                </div>
+                  <span
+                    style={{
+                      fontSize: "20px",
+                      lineHeight: "1.32",
+                      fontWeight: theme.weight.semibold,
+                      letterSpacing: "-0.015em",
+                      color: theme.text.primary,
+                    }}
+                  >
+                    {currentStory.headline}
+                  </span>
+                  <span
+                    style={{
+                      alignSelf: "flex-start",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      padding: "5px 10px",
+                      borderRadius: theme.radius.full,
+                      background: theme.bg.base,
+                      border: `1px solid ${brandColor}`,
+                      color: brandColor,
+                      fontSize: "12px",
+                      fontWeight: theme.weight.medium,
+                    }}
+                  >
+                    📖 Lees eerst het artikel ↗
+                  </span>
+                </a>
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -1694,7 +2606,7 @@ export default function App() {
           )}
 
           {/* STEP 3A: TAB KOPPEN — NEWSPAPER LIST WITH ICONS */}
-          {aslDone && !feedDone && activeTab === "koppen" && (
+          {!isOnboarding && !feedDone && activeTab === "koppen" && (
             !userVote ? (
               <div
                 style={{
@@ -1909,7 +2821,23 @@ export default function App() {
                 )
               )}
 
-              {koppenSubtab === "betrokkenen" && (
+              {koppenSubtab === "betrokkenen" && currentStory.involved.length === 0 && (
+                <div
+                  style={{
+                    border: `1px solid ${theme.border.default}`,
+                    borderRadius: 16,
+                    padding: "20px 14px",
+                    background: theme.bg.base,
+                    fontSize: "13px",
+                    color: theme.text.secondary,
+                    textAlign: "center",
+                  }}
+                >
+                  Nog geen reacties van betrokkenen gevonden.
+                </div>
+              )}
+
+              {koppenSubtab === "betrokkenen" && currentStory.involved.length > 0 && (
                 <div
                   style={{
                     border: `1px solid ${theme.border.default}`,
@@ -2009,62 +2937,63 @@ export default function App() {
           )}
 
           {/* STEP 3B: TAB REACTIE — CHARTS OVERVIEW */}
-          {aslDone && !feedDone && activeTab === "reactie" && showResults && (
+          {!isOnboarding && !feedDone && activeTab === "reactie" && showResults && (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 8,
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: "14px",
-                      fontWeight: theme.weight.semibold,
-                      color: theme.text.primary,
-                    }}
-                  >
-                    Reacties ({totalVoteCount})
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "11px",
-                      color: theme.text.tertiary,
-                      textAlign: "right",
-                    }}
-                  >
-                    {age} · {gender} · {region}
-                    {politics ? ` · ${politics}` : ""}
-                  </div>
-                </div>
-
-                {/* 5 compact breakdown buttons */}
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: 6,
-                  }}
-                >
+                {/* Reacties + A S L P breakdown buttons */}
+                <div style={{ display: "flex", gap: 6 }}>
                   {(
                     [
-                      { value: "totaal", label: "Totaal" },
-                      { value: "leeftijd", label: "Leeftijd" },
-                      { value: "geslacht", label: "Geslacht" },
-                      { value: "locatie", label: "Locatie" },
-                      { value: "politiek", label: "Politiek" },
-                    ] as Array<{ value: ChartBreakdown; label: string }>
-                  ).map((opt) => (
-                    <ChoiceChip
-                      key={opt.value}
-                      label={opt.label}
-                      selected={chartView === opt.value}
-                      compact
-                      onClick={() => setChartView(opt.value)}
-                    />
-                  ))}
+                      { value: "totaal", icon: "#", label: `${totalVoteCount}`, grow: 1.6 },
+                      { value: "leeftijd", icon: "🎂", label: "A", grow: 1 },
+                      { value: "geslacht", icon: "🚻", label: "S", grow: 1 },
+                      { value: "locatie", icon: "📍", label: "L", grow: 1 },
+                      { value: "politiek", icon: "⚖️", label: "P", grow: 1 },
+                    ] as Array<{ value: ChartBreakdown; icon: string; label: string; grow: number }>
+                  ).map((opt) => {
+                    const sel = chartView === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setChartView(opt.value)}
+                        style={{
+                          flex: `${opt.grow} 1 0`,
+                          minWidth: 0,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 3,
+                          padding: "5px 4px",
+                          borderRadius: theme.radius.full,
+                          border: `1px solid ${sel ? brandColor : theme.border.default}`,
+                          background: sel ? brandColor : theme.bg.base,
+                          color: sel ? "#fff" : theme.text.primary,
+                          fontSize: "13px",
+                          fontWeight: theme.weight.semibold,
+                          fontFamily: theme.font.family,
+                          whiteSpace: "nowrap",
+                          cursor: "pointer",
+                          lineHeight: 1.2,
+                        }}
+                      >
+                        {opt.icon && (
+                          <span
+                            style={{
+                              fontSize: "16px",
+                              lineHeight: 1,
+                              fontWeight: theme.weight.semibold,
+                              color: sel ? "#fff" : brandColor,
+                            }}
+                          >
+                            {opt.icon}
+                          </span>
+                        )}
+                        <span style={{ color: sel ? "#fff" : opt.value === "totaal" ? theme.text.primary : brandColor }}>
+                          {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {chartView === "totaal" && (
@@ -2079,6 +3008,18 @@ export default function App() {
                       gap: 4,
                     }}
                   >
+                    <div
+                      style={{
+                        fontSize: "14px",
+                        lineHeight: "1.35",
+                        fontWeight: theme.weight.medium,
+                        color: theme.text.secondary,
+                        padding: "2px 4px 6px",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {currentStory.headline}
+                    </div>
                     {sortedReactionBars.map((b) => {
                       const isYours = b.id === userVote;
                       const maxVal = sortedReactionBars[0]?.value || 1;
@@ -2087,9 +3028,17 @@ export default function App() {
                         Math.round((b.value / maxVal) * 100)
                       );
                       return (
-                        <div
+                        <button
                           key={b.id}
+                          type="button"
+                          onClick={() => handleVote(b.id)}
                           style={{
+                            width: "100%",
+                            textAlign: "left",
+                            cursor: "pointer",
+                            fontFamily: theme.font.family,
+                            color: theme.text.primary,
+                            boxShadow: isYours ? "none" : "0 1px 2px rgba(0,0,0,0.06)",
                             display: "grid",
                             gridTemplateColumns: "110px 1fr 48px",
                             alignItems: "center",
@@ -2098,10 +3047,10 @@ export default function App() {
                             borderRadius: 10,
                             background: isYours
                               ? theme.fill.accentSubtle
-                              : "transparent",
+                              : theme.bg.base,
                             border: isYours
-                              ? `1px solid ${theme.dataviz.categorical[0]}`
-                              : "1px solid transparent",
+                              ? `1.5px solid ${theme.dataviz.categorical[0]}`
+                              : `1px solid ${theme.border.default}`,
                           }}
                         >
                           <div
@@ -2163,9 +3112,19 @@ export default function App() {
                               {b.meta}
                             </div>
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
+                    <div
+                      style={{
+                        fontSize: "12px",
+                        color: theme.text.tertiary,
+                        textAlign: "center",
+                        padding: "6px 0 2px",
+                      }}
+                    >
+                      Ander gevoel? Tik een andere 👆
+                    </div>
                   </div>
                 )}
 
@@ -2185,16 +3144,25 @@ export default function App() {
                   const totalRow = {
                     key: "__totaal__",
                     label: "Totaal",
-                    values: [...topTotalVals, otherTotalVal],
+                    values: otherTotalVal > 0 ? [...topTotalVals, otherTotalVal] : topTotalVals,
                     total: totalVoteCount,
                     isActive: false,
                   };
-                  const colors = [
-                    theme.dataviz.categorical[0],
-                    theme.dataviz.categorical[1],
-                    theme.dataviz.categorical[2],
-                    theme.dataviz.other,
-                  ];
+                  const palette = [
+                    // Paul Tol 'light' (colour-blind safe), rainbow order
+                    "#EE8866",
+                    "#EEDD88",
+                    "#BBCC33",
+                    "#44BB99",
+                    "#99DDFF",
+                    "#77AADD",
+                    "#AAAA00",
+                    "#FFAABB",
+                    "#DDDDDD",
+                  ].filter((c, i, arr) => arr.indexOf(c) === i);
+                  const colors = breakdownLegend.map(
+                    (_, i) => palette[i % palette.length]
+                  );
                   const renderStackedRow = (
                     row: {
                       key: string;
@@ -2298,42 +3266,46 @@ export default function App() {
                         gap: 10,
                       }}
                     >
-                      {/* Legend */}
-                      <div
-                        style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          gap: "6px 12px",
-                          padding: "0 4px",
-                        }}
-                      >
-                        {breakdownLegend.map((name, i) => (
-                          <div
-                            key={name}
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 5,
-                              fontSize: "12px",
-                              color: theme.text.secondary,
-                            }}
-                          >
-                            <span
-                              style={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: theme.radius.full,
-                                background: colors[i],
-                                flexShrink: 0,
-                              }}
-                            />
-                            <span>{name}</span>
-                          </div>
-                        ))}
+                      {/* Shared Totaal benchmark row + icons centred under each segment */}
+                      <div style={{ display: "flex", flexDirection: "column" }}>
+                        {renderStackedRow(totalRow, true)}
+                        <div
+                          style={{
+                            position: "relative",
+                            height: 20,
+                            margin: "2px 11px 0",
+                          }}
+                        >
+                          {(() => {
+                            let acc = 0;
+                            return totalRow.values.map((val, i) => {
+                              const start = acc;
+                              acc += val;
+                              if (val <= 0 || totalRow.total <= 0) return null;
+                              const mid =
+                                ((start + val / 2) / totalRow.total) * 100;
+                              const name = breakdownLegend[i] || "";
+                              const pct = Math.round((val / totalRow.total) * 100);
+                              return (
+                                <span
+                                  key={i}
+                                  title={`${name}: ${pct}%`}
+                                  style={{
+                                    position: "absolute",
+                                    left: `${mid}%`,
+                                    top: 0,
+                                    transform: "translateX(-50%)",
+                                    fontSize: "15px",
+                                    lineHeight: "20px",
+                                  }}
+                                >
+                                  {name.split(" ")[0]}
+                                </span>
+                              );
+                            });
+                          })()}
+                        </div>
                       </div>
-
-                      {/* Shared Totaal benchmark row */}
-                      {renderStackedRow(totalRow, true)}
 
                       <div
                         style={{
@@ -2357,113 +3329,230 @@ export default function App() {
                   );
                 })()}
 
+              </div>
+          )}
+
+          {/* MIJN REACTIES */}
+          {!isOnboarding && activeTab === "mijn" && (() => {
+            const pickRandom = (s: (typeof orderedStories)[number]) => {
+              let h = 0;
+              for (const ch of s.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+              return s.reactions[h % s.reactions.length].id;
+            };
+            const all = orderedStories.map((s, idx) => ({
+              s,
+              idx,
+              mine: !!votesByStory[s.id],
+              rid: votesByStory[s.id] || pickRandom(s),
+            }));
+            const voted = [
+              ...all.filter((x) => x.mine),
+              ...all.filter((x) => !x.mine),
+            ];
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {voted.map(({ s, idx, rid }) => {
+                  const r = s.reactions.find((x) => x.id === rid);
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        setStoryIndex(idx);
+                        setFeedDone(false);
+                        setChangingVote(false);
+                        setActiveTab("reactie");
+                        setKoppenSubtab("lokaal");
+                        setChartView("totaal");
+                      }}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        padding: "12px",
+                        borderRadius: 16,
+                        border: `1px solid ${theme.border.default}`,
+                        background: theme.bg.base,
+                        textAlign: "left",
+                        cursor: "pointer",
+                        fontFamily: theme.font.family,
+                        color: theme.text.primary,
+                      }}
+                    >
+                      <span style={{ fontSize: "28px", lineHeight: 1, flexShrink: 0 }}>
+                        {r?.emoji}
+                      </span>
+                      <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
+                        <span style={{ fontSize: "14px", fontWeight: theme.weight.semibold }}>
+                          {r?.label}
+                          <span style={{ fontWeight: theme.weight.regular, color: brandColor }}>
+                            {" "}· {s.theme}
+                          </span>
+                        </span>
+                        <span
+                          style={{
+                            fontSize: "12px",
+                            color: theme.text.secondary,
+                            display: "-webkit-box",
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden",
+                          }}
+                        >
+                          {s.headline}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
+
+          {/* STEP 3C: THEMA'S — MULTI-SELECT */}
+          {!isOnboarding && !feedDone && activeTab === "themas" && (() => {
+            const draftCount = STORIES.filter((st) =>
+              themeDraft.includes(storyThemeId(st))
+            ).length;
+            const allOn = themeDraft.length === RUBRIEKEN.length;
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 <div
                   style={{
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    paddingTop: 4,
+                    gap: 8,
                   }}
                 >
-                  <span
-                    style={{
-                      fontSize: "11px",
-                      color: theme.text.tertiary,
-                    }}
-                  >
-                    Stemmen: voorbeelddata
+                  <span style={{ fontSize: "15px", fontWeight: theme.weight.semibold }}>
+                    Wat wil je zien? <span style={{ color: brandColor }}>Kies er meerdere</span>
                   </span>
                   <button
                     type="button"
-                    onClick={() => setAslDone(false)}
+                    onClick={() =>
+                      setThemeDraft(allOn ? [] : RUBRIEKEN.map((r) => r.id))
+                    }
                     style={{
                       background: "transparent",
                       border: "none",
                       padding: 0,
-                      fontSize: "11px",
-                      color: theme.text.tertiary,
-                      textDecoration: "underline",
+                      fontSize: "12px",
+                      fontWeight: theme.weight.semibold,
+                      color: brandColor,
                       fontFamily: theme.font.family,
                       cursor: "pointer",
+                      whiteSpace: "nowrap",
                     }}
                   >
-                    Profiel wijzigen
+                    {allOn ? "Geen" : "Alles"}
                   </button>
                 </div>
-              </div>
-          )}
 
-          {/* STEP 3C: TAB THEMA'S — RUBRIEKEN GRID */}
-          {aslDone && !feedDone && activeTab === "themas" && (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(2, 1fr)",
-                gap: 10,
-              }}
-            >
-              {RUBRIEKEN.map((rubriek) => {
-                const storyIdx = rubriek.storyId
-                  ? orderedStories.findIndex((s) => s.id === rubriek.storyId)
-                  : -1;
-                const isActive =
-                  storyIdx >= 0 && orderedStories[storyIdx]?.id === currentStory.id;
-                const hasArticle = storyIdx >= 0;
-                return (
-                  <button
-                    key={rubriek.id}
-                    type="button"
-                    onClick={() => {
-                      if (hasArticle) {
-                        setStoryIndex(storyIdx);
-                        setChangingVote(false);
-                        setActiveTab("reactie");
-                      }
-                    }}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 10,
-                      padding: "18px 12px",
-                      borderRadius: 16,
-                      border: isActive
-                        ? `1px solid ${theme.dataviz.categorical[0]}`
-                        : `1px solid ${theme.border.default}`,
-                      background: isActive
-                        ? theme.fill.accentSubtle
-                        : theme.bg.base,
-                      color: theme.text.primary,
-                      opacity: hasArticle ? 1 : 0.55,
-                      fontFamily: theme.font.family,
-                      cursor: hasArticle ? "pointer" : "default",
-                    }}
-                  >
-                    <RubriekIcon
-                      id={rubriek.id}
-                      color={
-                        isActive
-                          ? theme.dataviz.categorical[0]
-                          : theme.text.primary
-                      }
-                    />
-                    <span
-                      style={{
-                        fontSize: "13px",
-                        fontWeight: isActive
-                          ? theme.weight.semibold
-                          : theme.weight.medium,
-                        color: theme.text.primary,
-                      }}
-                    >
-                      {rubriek.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(2, 1fr)",
+                    gap: 10,
+                  }}
+                >
+                  {RUBRIEKEN.map((rubriek) => {
+                    const on = themeDraft.includes(rubriek.id);
+                    return (
+                      <button
+                        key={rubriek.id}
+                        type="button"
+                        onClick={() =>
+                          setThemeDraft((prev) =>
+                            prev.includes(rubriek.id)
+                              ? prev.filter((x) => x !== rubriek.id)
+                              : [...prev, rubriek.id]
+                          )
+                        }
+                        style={{
+                          position: "relative",
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 8,
+                          padding: "16px 12px",
+                          borderRadius: 16,
+                          border: `${on ? 2 : 1}px solid ${on ? brandColor : theme.border.default}`,
+                          background: on ? theme.fill.accentSubtle : theme.bg.base,
+                          color: theme.text.primary,
+                          opacity: on ? 1 : 0.6,
+                          fontFamily: theme.font.family,
+                          cursor: "pointer",
+                        }}
+                      >
+                        <span
+                          style={{
+                            position: "absolute",
+                            top: 8,
+                            right: 8,
+                            width: 18,
+                            height: 18,
+                            borderRadius: theme.radius.full,
+                            border: `1.5px solid ${on ? brandColor : theme.border.default}`,
+                            background: on ? brandColor : "transparent",
+                            color: "#fff",
+                            fontSize: "11px",
+                            lineHeight: "16px",
+                            textAlign: "center",
+                            boxSizing: "border-box",
+                          }}
+                        >
+                          {on ? "✓" : ""}
+                        </span>
+                        <RubriekIcon
+                          id={rubriek.id}
+                          color={on ? brandColor : theme.text.tertiary}
+                        />
+                        <span
+                          style={{
+                            fontSize: "13px",
+                            fontWeight: on ? theme.weight.semibold : theme.weight.medium,
+                            color: theme.text.primary,
+                          }}
+                        >
+                          {rubriek.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={draftCount === 0}
+                  onClick={() => {
+                    setThemes(themeDraft);
+                    setShuffleSeed((prev) => prev + 1);
+                    setStoryIndex(0);
+                    setFeedDone(false);
+                    setChangingVote(false);
+                    setActiveTab("reactie");
+                  }}
+                  style={{
+                    padding: "13px 16px",
+                    borderRadius: theme.radius.full,
+                    border: "none",
+                    background: draftCount === 0 ? theme.fill.accentSubtle : brandColor,
+                    color: draftCount === 0 ? theme.text.tertiary : "#fff",
+                    fontSize: "15px",
+                    fontWeight: theme.weight.semibold,
+                    fontFamily: theme.font.family,
+                    cursor: draftCount === 0 ? "default" : "pointer",
+                  }}
+                >
+                  {draftCount === 0
+                    ? "Nog geen koppen in deze keuze"
+                    : `Toon ${draftCount} ${draftCount === 1 ? "kop" : "koppen"} →`}
+                </button>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>
